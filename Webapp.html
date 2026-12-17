@@ -1,20 +1,24 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trailblazer – A Path Puzzle</title>
+  <title>Hungry Worm | A Path Puzzle</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #16223d;
-      --cell: #1b2947;
-      --cell-line: #263760;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-      --accent: #f59e0b;
-      --accent-2: #fb7185;
-      --good: #34d399;
+      /* BYU colors: navy, royal blue, white */
+      --navy: #002E5D;
+      --royal: #0062B8;
+      --bg: #001D3D;
+      --card: #002E5D;
+      --cell: #ffffff;
+      --cell-line: #b9cde0;
+      --edge: #2b5f95;
+      --text: #ffffff;
+      --muted: #bcd2e8;
+      --accent: #7cc0ff;
+      --warn: #ffd27a;
+      --good: #8ff0c0;
     }
 
     * { box-sizing: border-box; }
@@ -24,7 +28,7 @@
       min-height: 100vh;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       color: var(--text);
-      background: radial-gradient(circle at 50% -10%, #23345c 0%, var(--bg) 60%);
+      background: radial-gradient(circle at 50% -10%, #004a8f 0%, var(--bg) 60%);
       display: flex;
       justify-content: center;
       padding: 20px 14px 40px;
@@ -46,33 +50,29 @@
       margin: 0;
       font-size: clamp(2rem, 8vw, 2.7rem);
       letter-spacing: .02em;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+      color: #ffffff;
     }
     .tagline { margin: 4px 0 0; color: var(--muted); }
 
     .tabs, .sizes, .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     .tabs { margin-bottom: 10px; }
     .sizes { margin-bottom: 10px; }
-    .sizes[hidden] { display: none; }
 
     button {
       font: inherit;
       font-weight: 600;
       color: var(--text);
       background: var(--card);
-      border: 1px solid var(--cell-line);
+      border: 1px solid var(--edge);
       border-radius: 10px;
       padding: 8px 14px;
       cursor: pointer;
       transition: background .15s, border-color .15s, transform .15s;
     }
     button:hover { border-color: var(--accent); transform: translateY(-1px); }
-    button:focus-visible { outline: 3px solid rgb(245 158 11 / 50%); outline-offset: 2px; }
-    button.active { background: var(--accent); border-color: var(--accent); color: #1a1205; }
-    button.primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border: none; color: #1a1205; }
+    button:focus-visible { outline: 3px solid rgb(124 192 255 / 70%); outline-offset: 2px; }
+    button.active { background: var(--royal); border-color: #ffffff; color: #ffffff; }
+    button.primary { background: #ffffff; border-color: #ffffff; color: var(--navy); }
 
     .status {
       display: flex;
@@ -95,7 +95,7 @@
       aspect-ratio: 1;
       width: 100%;
       background: var(--cell-line);
-      border: 3px solid #e5e7eb;
+      border: 3px solid var(--royal);
       border-radius: 14px;
       overflow: hidden;
       touch-action: none;
@@ -116,34 +116,51 @@
       place-items: center;
       transition: background .15s;
     }
-    .cell.on { background: #2a2f4a; }
+    .cell.on { background: #dcecfb; }
 
     .cell.wall-r::after, .cell.wall-b::before {
       content: "";
       position: absolute;
       z-index: 3;
-      background: #e5e7eb;
+      background: var(--navy);
       border-radius: 3px;
     }
     .cell.wall-r::after { top: -2px; bottom: -2px; right: -3px; width: 6px; }
     .cell.wall-b::before { left: -2px; right: -2px; bottom: -3px; height: 6px; }
 
+    /* A food with its number in the corner. --cell-size keeps it in proportion on every board. */
     .num {
-      position: relative;
+      --cell-size: calc(min(500px, 92vw) / var(--n));
+      position: absolute;
+      inset: 0;
       z-index: 2;
-      width: 62%;
-      aspect-ratio: 1;
-      border-radius: 50%;
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: clamp(.9rem, 4.5vw, 1.35rem);
-      background: #0b1222;
-      color: #fff;
-      border: 2px solid #e5e7eb;
-      transition: background .2s, transform .2s;
     }
-    .num.done { background: var(--accent); color: #1a1205; border-color: #fff; }
+    .food {
+      font-size: calc(var(--cell-size) * 0.5);
+      line-height: 1;
+      transform: translate(8%, 10%);
+      transition: transform .2s, opacity .2s;
+    }
+    .tag {
+      position: absolute;
+      top: 5%;
+      left: 5%;
+      width: 40%;
+      height: 40%;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      border: 1px solid #fff;
+      font-weight: 800;
+      font-size: calc(var(--cell-size) * 0.24);
+      line-height: 1;
+    }
+    .num.done .food { transform: scale(0); opacity: 0; }   /* eaten! */
+    .num.done .tag { background: #fff; color: var(--navy); border-color: var(--navy); }
     .bump .num { animation: bump .35s; }
     @keyframes bump {
       0%, 100% { transform: translateX(0); }
@@ -159,7 +176,7 @@
       z-index: 1;
       pointer-events: none;
     }
-    #pathSvg line { stroke-width: .38; stroke-linecap: round; }
+    #pathSvg line { stroke-width: .4; stroke-linecap: round; }
 
     .controls { margin: 14px 0 8px; }
 
@@ -169,7 +186,7 @@
       color: var(--muted);
       margin: 6px 0 14px;
     }
-    #msg.warn { color: var(--accent-2); }
+    #msg.warn { color: var(--warn); }
     #msg.good { color: var(--good); }
 
     .stats {
@@ -180,7 +197,7 @@
     }
     .stat {
       background: var(--card);
-      border: 1px solid var(--cell-line);
+      border: 1px solid var(--edge);
       border-radius: 12px;
       padding: 10px;
       text-align: center;
@@ -190,7 +207,7 @@
 
     details {
       background: var(--card);
-      border: 1px solid var(--cell-line);
+      border: 1px solid var(--edge);
       border-radius: 12px;
       padding: 10px 14px;
       color: var(--muted);
@@ -199,8 +216,8 @@
     summary { cursor: pointer; color: var(--text); font-weight: 600; }
     details ol { padding-left: 20px; margin: 8px 0; }
     kbd {
-      background: #0b1222;
-      border: 1px solid var(--cell-line);
+      background: var(--bg);
+      border: 1px solid var(--edge);
       border-radius: 4px;
       padding: 0 5px;
       font-size: .85em;
@@ -221,7 +238,7 @@
     .modal {
       width: min(100%, 360px);
       background: var(--card);
-      border: 1px solid var(--cell-line);
+      border: 1px solid var(--edge);
       border-radius: 18px;
       padding: 26px 22px;
       text-align: center;
@@ -254,8 +271,8 @@
     <a class="back" href="fromscratch.html">← Back to my page</a>
 
     <header>
-      <h1>Trailblazer</h1>
-      <p class="tagline">Connect the numbers in order. Fill every square.</p>
+      <h1>Hungry Worm</h1>
+      <p class="tagline">Help the hungry worm eat every food in order. Fill every square.</p>
     </header>
 
     <div class="tabs" role="tablist">
@@ -263,10 +280,19 @@
       <button type="button" id="tabPractice">Practice</button>
     </div>
 
-    <div class="sizes" id="sizes" hidden>
-      <button type="button" data-size="5">Easy 5×5</button>
-      <button type="button" data-size="6" class="active">Medium 6×6</button>
-      <button type="button" data-size="7">Hard 7×7</button>
+    <div id="options" hidden>
+      <div class="sizes" aria-label="Board size">
+        <button type="button" data-size="5">5×5</button>
+        <button type="button" data-size="6" class="active">6×6</button>
+        <button type="button" data-size="7">7×7</button>
+        <button type="button" data-size="8">8×8</button>
+        <button type="button" data-size="9">9×9</button>
+      </div>
+      <div class="sizes" aria-label="Difficulty">
+        <button type="button" data-diff="easy">Easy</button>
+        <button type="button" data-diff="medium" class="active">Medium</button>
+        <button type="button" data-diff="hard">Hard</button>
+      </div>
     </div>
 
     <div class="status">
@@ -297,19 +323,20 @@
     <details>
       <summary>How to play</summary>
       <ol>
-        <li>Press on the <strong>1</strong> and drag to draw your trail.</li>
-        <li>Pass through every number in order: 1 → 2 → 3 …</li>
-        <li>The trail must cover <strong>every square</strong> and end on the highest number.</li>
-        <li>White bars are walls. You can't cross them.</li>
+        <li>Press on food <strong>1</strong> and drag to move the worm.</li>
+        <li>Eat every food in order: 1 → 2 → 3 …</li>
+        <li>The worm must fill <strong>every square</strong> and finish with the jambalaya 🍲.</li>
+        <li>There is only <strong>one correct path</strong> for each puzzle.</li>
+        <li>Dark bars are walls. You can't cross them.</li>
       </ol>
-      Drag back over your trail to rewind. On a keyboard, use the <kbd>Arrow keys</kbd> to move and <kbd>Backspace</kbd> to undo.
-      A new Daily Trail comes out every day. Practice mode has unlimited puzzles.
+      Drag back over the worm to rewind. On a keyboard, use the <kbd>Arrow keys</kbd> to move and <kbd>Backspace</kbd> to undo.
+      A new Daily Trail comes out every day. Practice mode has unlimited puzzles in five sizes and three difficulty levels. Harder puzzles give you fewer numbers.
     </details>
   </div>
 
   <div class="overlay" id="overlay" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
-      <h2 id="winTitle">Trail complete! 🧭</h2>
+      <h2 id="winTitle">Every bite eaten! 🐛</h2>
       <div class="big" id="winTime">0:00</div>
       <p id="winDetail"></p>
       <p id="winBest"></p>
@@ -325,13 +352,19 @@
 
   <script>
     // ---------- Settings ----------
-    // cp = how many numbered checkpoints, walls = how many walls
-    const CONFIG = {
-      5: { cp: 6, walls: 2 },
-      6: { cp: 7, walls: 4 },
-      7: { cp: 9, walls: 7 }
+    // Difficulty: a number is placed about once every "cellsPerNumber" squares,
+    // so a bigger value means fewer clues and a harder puzzle.
+    const DIFFS = {
+      easy:   { label: "Easy",   cellsPerNumber: 4 },
+      medium: { label: "Medium", cellsPerNumber: 6 },
+      hard:   { label: "Hard",   cellsPerNumber: 9 }
     };
+    // The foods, in the order the worm eats them. The last stop is always a pot of jambalaya.
+    const FOODS = ["🍎", "🍌", "🍇", "🍓", "🥕", "🌽", "🍄", "🧀", "🥚", "🍞", "🥐", "🥨", "🥞", "🍕", "🌮", "🍔", "🍟", "🍩", "🍪", "🧁"];
+    const LAST_FOOD = "🍲";
+    const foodFor = (num) => (num === P.K ? LAST_FOOD : FOODS[(num - 1) % FOODS.length]);
     const DAILY_SIZE = 6;
+    const DAILY_DIFF = "medium";
 
     const $ = (s) => document.querySelector(s);
     const board = $("#board");
@@ -342,6 +375,7 @@
     let drawing = false;
     let mode = "daily";
     let size = 6;
+    let diff = "medium";
     let hints = 0;
     let solved = false;
     let startTime = 0, elapsed = 0, tick = null;
@@ -377,8 +411,10 @@
     // ---------- Puzzle generator ----------
     // 1. Start with a snake path that covers every cell.
     // 2. Shuffle it with "backbite" moves, so it stays one unbroken path through every cell.
-    // 3. Put numbered checkpoints along the path, plus walls that don't block the answer.
-    function generate(n, rng) {
+    // 3. Put numbered checkpoints along the path.
+    // 4. Look for a different path that also works. If there is one, add a wall that
+    //    blocks it, and repeat until only one path is possible.
+    function generate(n, diff, rng) {
       let p = [];
       for (let r = 0; r < n; r++)
         for (let c = 0; c < n; c++) p.push(r * n + (r % 2 ? n - 1 - c : c));
@@ -391,7 +427,7 @@
         p = p.slice(0, i).reverse().concat(p.slice(i));
       }
 
-      const L = n * n, { cp, walls } = CONFIG[n];
+      const L = n * n, cp = Math.max(4, Math.round(L / DIFFS[diff].cellsPerNumber));
       const idx = new Set([0, L - 1]);
       const gap = (L - 1) / (cp - 1);
       for (let j = 1; j < cp - 1; j++) {
@@ -402,17 +438,89 @@
       const numAt = new Map();
       sorted.forEach((ix, j) => numAt.set(p[ix], j + 1));
 
+      // Every side between two squares that the answer does not cross could hold a wall
       const pos = [];
       p.forEach((c, i) => (pos[c] = i));
-      const cand = [];
+      const open = [];
       for (let c = 0; c < L; c++)
         for (const d of [c + 1, c + n])
-          if (d < L && isAdj(c, d, n) && Math.abs(pos[c] - pos[d]) !== 1) cand.push(wallKey(c, d));
-      const wallSet = new Set();
-      while (wallSet.size < walls && cand.length)
-        wallSet.add(cand.splice(Math.floor(rng() * cand.length), 1)[0]);
+          if (d < L && isAdj(c, d, n) && Math.abs(pos[c] - pos[d]) !== 1) open.push(wallKey(c, d));
 
-      return { n, solution: p, numAt, K: sorted.length, walls: wallSet };
+      const walls = new Set();
+      while (true) {
+        const { other, gaveUp } = findOtherPath(n, p, numAt, walls);
+        if (!other && !gaveUp) break; // searched everything: the answer is the only path
+        let options = open.filter((k) => !walls.has(k));
+        if (other) {
+          const used = new Set(other.slice(1).map((c, i) => wallKey(other[i], c)));
+          options = options.filter((k) => used.has(k));
+        }
+        walls.add(options[Math.floor(rng() * options.length)]);
+      }
+      return { n, solution: p, numAt, K: sorted.length, walls };
+    }
+
+    // Search for a path that follows the rules but is different from the answer.
+    // It stops after a set number of steps so the page never freezes.
+    function findOtherPath(n, answer, numAt, walls, maxSteps = 6000) {
+      const L = n * n, end = answer[L - 1];
+      const near = [], num = new Array(L).fill(0), nextInAnswer = [];
+      numAt.forEach((v, c) => (num[c] = v));
+      answer.forEach((c, i) => (nextInAnswer[c] = answer[i + 1]));
+      for (let c = 0; c < L; c++)
+        near[c] = neighbors(c, n)
+          .filter((d) => !walls.has(wallKey(c, d)))
+          .sort((a, b) => (a === nextInAnswer[c]) - (b === nextInAnswer[c])); // try the answer's move last
+      const used = new Array(L).fill(false), mark = new Array(L).fill(0);
+      const trail = [answer[0]];
+      let steps = 0, gaveUp = false, stamp = 0;
+      used[answer[0]] = true;
+
+      // Count empty squares reachable from a square. With "target" set, don't pass through
+      // numbers, and report whether the target can be reached.
+      function flood(from, target) {
+        const id = ++stamp, stack = [from];
+        let count = 0;
+        mark[from] = id;
+        while (stack.length)
+          for (const d of near[stack.pop()]) {
+            if (used[d] || mark[d] === id) continue;
+            mark[d] = id;
+            if (target && num[d]) { if (num[d] === target) return true; continue; }
+            count++;
+            stack.push(d);
+          }
+        return target ? false : count;
+      }
+
+      // Can the trail still be finished after moving from "prev" to "cur"?
+      function possible(cur, prev, need) {
+        for (const c of near[prev]) {
+          if (used[c]) continue;
+          let exits = 0;
+          for (const d of near[c]) if (!used[d] || d === cur) exits++;
+          if (exits < (c === end ? 1 : 2)) return false; // dead end
+        }
+        if (trail.length === L) return true;
+        return flood(cur) === L - trail.length && flood(cur, need);
+      }
+
+      function search(cur, need) {
+        if (trail.length === L) return trail.some((c, i) => c !== answer[i]) ? trail.slice() : null;
+        if (++steps > maxSteps) { gaveUp = true; return null; }
+        for (const c of near[cur]) {
+          if (used[c] || (num[c] && num[c] !== need) || (c === end && trail.length !== L - 1)) continue;
+          used[c] = true; trail.push(c);
+          const nextNeed = num[c] ? need + 1 : need;
+          if (possible(c, cur, nextNeed)) {
+            const found = search(c, nextNeed);
+            if (found || gaveUp) return found;
+          }
+          used[c] = false; trail.pop();
+        }
+        return null;
+      }
+      return { other: search(answer[0], 2), gaveUp };
     }
 
     // ---------- Dates & storage ----------
@@ -433,11 +541,11 @@
     // ---------- Setup ----------
     function newPuzzle() {
       if (mode === "daily") {
-        P = generate(DAILY_SIZE, mulberry32(hashStr("trailblazer-" + todayKey())));
+        P = generate(DAILY_SIZE, DAILY_DIFF, mulberry32(hashStr("trailblazer-" + todayKey())));
         $("#label").textContent = `Daily #${dailyNumber()}`;
       } else {
-        P = generate(size, mulberry32((Math.random() * 2 ** 32) >>> 0));
-        $("#label").textContent = `Practice · ${size}×${size}`;
+        P = generate(size, diff, mulberry32((Math.random() * 2 ** 32) >>> 0));
+        $("#label").textContent = `${size}×${size} ${DIFFS[diff].label}`;
       }
       path = []; hints = 0; solved = false; drawing = false;
       clearInterval(tick); tick = null; elapsed = 0;
@@ -446,7 +554,7 @@
       build(); draw(); updateStats();
       if (mode === "daily" && store.get("daily-" + todayKey(), null) !== null)
         say(`You already solved today's trail in ${fmt(store.get("daily-" + todayKey()))}. Play it again for fun!`, "good");
-      else say("Press on the 1 and drag to start your trail.");
+      else say("Press on food 1 and drag the worm to start eating.");
     }
 
     function build() {
@@ -461,7 +569,7 @@
         if (num) {
           const s = document.createElement("span");
           s.className = "num";
-          s.textContent = num;
+          s.innerHTML = `<span class="food" aria-hidden="true">${foodFor(num)}</span><span class="tag">${num}</span>`;
           d.appendChild(s);
         }
         board.appendChild(d);
@@ -470,7 +578,7 @@
     }
 
     // ---------- Drawing ----------
-    const trailColor = (t) => `hsl(${42 - 52 * t} 95% 60%)`; // amber → rose
+    const trailColor = (t) => `hsl(${208 - 6 * t} 100% ${36 + 20 * t}%)`; // royal blue → light blue
 
     function draw() {
       const n = P.n, inPath = new Set(path);
@@ -485,12 +593,29 @@
         const [x1, y1] = pt(path[i - 1]), [x2, y2] = pt(path[i]);
         html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${trailColor(i / (n * n - 1))}"/>`;
       }
-      if (path.length) {
-        const [x, y] = pt(path[path.length - 1]);
-        html += `<circle cx="${x}" cy="${y}" r=".26" fill="${trailColor((path.length - 1) / (n * n - 1))}"/>`;
-      }
+      // Body rings, with a bulge wherever the worm swallowed something
+      path.forEach((c, i) => {
+        const [x, y] = pt(c), color = trailColor(i / (n * n - 1));
+        if (P.numAt.has(c)) html += `<circle cx="${x}" cy="${y}" r=".29" fill="${color}"/>`;
+        html += `<circle cx="${x}" cy="${y}" r=".1" fill="#fff" opacity=".35"/>`;
+      });
+      if (path.length) html += wormHead(pt(path[path.length - 1]), path.length > 1 ? pt(path[path.length - 2]) : null);
       svg.innerHTML = html;
       $("#progress").textContent = `${path.length}/${n * n}`;
+    }
+
+    // The head faces the way it is moving and opens its mouth when the next food is one square away
+    function wormHead([x, y], before) {
+      const angle = before ? (Math.atan2(y - before[1], x - before[0]) * 180) / Math.PI : 0;
+      const here = path[path.length - 1], next = nextNum();
+      const hungry = neighbors(here, P.n).some((c) => P.numAt.get(c) === next && !P.walls.has(wallKey(here, c)));
+      return `<g transform="translate(${x} ${y}) rotate(${angle})">
+        <circle r=".34" fill="#002E5D"/>
+        <circle r=".3" fill="#0062B8"/>
+        <circle cx=".06" cy="-.14" r=".095" fill="#fff"/><circle cx=".06" cy=".14" r=".095" fill="#fff"/>
+        <circle cx=".09" cy="-.14" r=".05" fill="#001D3D"/><circle cx=".09" cy=".14" r=".05" fill="#001D3D"/>
+        <ellipse cx=".22" rx="${hungry ? 0.07 : 0.02}" ry="${hungry ? 0.1 : 0.06}" fill="#001D3D"/>
+      </g>`;
     }
 
     function say(text, kind = "") {
@@ -524,10 +649,11 @@
       const num = P.numAt.get(c);
       if (num !== undefined && num !== nextNum()) {
         bump(c);
-        say(`Not yet. Your next stop is ${nextNum()}.`, "warn");
+        say(`Not yet! Eat number ${nextNum()} first. ${foodFor(nextNum())}`, "warn");
         return false;
       }
       path.push(c);
+      if (num) say(`Yum! ${foodFor(num)}`, "good");
       startTimer();
       return true;
     }
@@ -550,7 +676,7 @@
       const last = path[path.length - 1];
       if (P.numAt.get(last) === P.K) {
         if (path.length === P.n * P.n) win();
-        else say(`So close! You reached ${P.K}, but every square needs to be filled.`, "warn");
+        else say(`So close! You ate it all, but the worm has to fill every square.`, "warn");
       }
     }
 
@@ -575,7 +701,7 @@
       } else if (path.length === 0) {
         if (P.numAt.get(c) === 1) { path.push(c); drawing = true; startTimer(); say("Nice. Keep going!"); }
         else {
-          say("Start on the 1.", "warn");
+          say("Start on food number 1.", "warn");
           bump(P.solution[0]);
         }
       } else if (isAdj(path[path.length - 1], c, P.n)) {
@@ -633,25 +759,35 @@
     $("#undoBtn").onclick = undo;
     $("#hintBtn").onclick = hint;
     $("#resetBtn").onclick = () => { if (solved) return; path = []; draw(); say("Trail cleared. Start again at 1."); };
-    $("#newBtn").onclick = newPuzzle;
+    // Big boards take a moment to build, so show a message first
+    function buildNew() {
+      say("Building your puzzle…");
+      setTimeout(newPuzzle, 30);
+    }
+    $("#newBtn").onclick = buildNew;
 
     function setMode(m) {
       mode = m;
       $("#tabDaily").classList.toggle("active", m === "daily");
       $("#tabPractice").classList.toggle("active", m === "practice");
-      $("#sizes").hidden = m !== "practice";
+      $("#options").hidden = m !== "practice";
       $("#newBtn").hidden = m !== "practice";
       newPuzzle();
     }
     $("#tabDaily").onclick = () => setMode("daily");
     $("#tabPractice").onclick = () => setMode("practice");
-    document.querySelectorAll("[data-size]").forEach((b) =>
-      b.addEventListener("click", () => {
-        size = Number(b.dataset.size);
-        document.querySelectorAll("[data-size]").forEach((x) => x.classList.toggle("active", x === b));
-        newPuzzle();
-      })
-    );
+    function setupOptions(name, choose) {
+      const buttons = document.querySelectorAll(`[data-${name}]`);
+      buttons.forEach((b) =>
+        b.addEventListener("click", () => {
+          choose(b.dataset[name]);
+          buttons.forEach((x) => x.classList.toggle("active", x === b));
+          buildNew();
+        })
+      );
+    }
+    setupOptions("size", (v) => (size = Number(v)));
+    setupOptions("diff", (v) => (diff = v));
 
     // ---------- Timer ----------
     function fmt(ms) {
@@ -694,10 +830,10 @@
           bestText = `Your first solve today was ${fmt(store.get("daily-" + k))}.`;
         }
       } else if (hints === 0) {
-        const prev = store.get("best-" + size, null);
+        const prev = store.get(`best-${size}-${diff}`, null);
         if (prev === null || elapsed < prev) {
-          store.set("best-" + size, elapsed);
-          bestText = prev === null ? "First clean solve at this size!" : `New personal best! (old: ${fmt(prev)})`;
+          store.set(`best-${size}-${diff}`, elapsed);
+          bestText = prev === null ? "First clean solve at this level!" : `New personal best! (old: ${fmt(prev)})`;
         } else bestText = `Personal best: ${fmt(prev)}`;
       } else bestText = "Solve with no hints to set a personal best.";
 
@@ -719,15 +855,15 @@
         $("#statBestLabel").textContent = "Today";
         $("#statBest").textContent = t === null ? "–" : fmt(t);
       } else {
-        const t = store.get("best-" + size, null);
-        $("#statBestLabel").textContent = `Best ${size}×${size}`;
+        const t = store.get(`best-${size}-${diff}`, null);
+        $("#statBestLabel").textContent = `Best ${size}×${size} ${DIFFS[diff].label}`;
         $("#statBest").textContent = t === null ? "–" : fmt(t);
       }
     }
 
     function confetti() {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const colors = ["#f59e0b", "#fb7185", "#34d399", "#60a5fa", "#fde68a"];
+      const colors = ["#0062B8", "#ffffff", "#7cc0ff", "#002E5D"];
       for (let i = 0; i < 60; i++) {
         const c = document.createElement("div");
         c.className = "confetti";
@@ -743,10 +879,10 @@
     $("#closeBtn").onclick = () => ($("#overlay").hidden = true);
     $("#nextBtn").onclick = () => {
       $("#overlay").hidden = true;
-      if (mode === "daily") setMode("practice"); else newPuzzle();
+      if (mode === "daily") setMode("practice"); else buildNew();
     };
     $("#shareBtn").onclick = async () => {
-      const text = `🧭 Trailblazer ${$("#label").textContent}: solved in ${fmt(elapsed)} with ${hints ? hints + " hint(s)" : "no hints"}!`;
+      const text = `🐛 Hungry Worm ${$("#label").textContent}: solved in ${fmt(elapsed)} with ${hints ? hints + " hint(s)" : "no hints"}!`;
       try { await navigator.clipboard.writeText(text); $("#shareBtn").textContent = "Copied! ✓"; }
       catch { $("#shareBtn").textContent = "Couldn't copy"; }
       setTimeout(() => ($("#shareBtn").textContent = "Copy result"), 1800);
