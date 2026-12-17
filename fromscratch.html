@@ -141,7 +141,9 @@
 
     <!-- Live Tableau graph. It sits outside the content column because it needs more width. -->
     <div class="tableau">
-        <iframe src="https://public.tableau.com/views/WhatWillWeCookFrom100most-usedingredientsintheworldstopcuisines/Tree?:showVizHome=no&amp;:embed=y" title="Interactive Tableau graph: What will we cook from?" allowfullscreen></iframe>
+        <div class="graph-box"><div class="graph-inner">
+            <iframe src="https://public.tableau.com/views/WhatWillWeCookFrom100most-usedingredientsintheworldstopcuisines/Tree?:showVizHome=no&amp;:embed=y" title="Interactive Tableau graph: What will we cook from?" allowfullscreen></iframe>
+        </div></div>
         <p>
             Graph by Tanya Lomskaya.
             <a href="https://public.tableau.com/app/profile/lomska/viz/WhatWillWeCookFrom100most-usedingredientsintheworldstopcuisines/Tree">View it on Tableau Public</a>
@@ -152,6 +154,21 @@
     <div class="footer">
         <p>&copy; 2026 Adam Morgan · <a href="index.html">Professional site</a> · <a href="Webapp.html">Trailblazer game</a></p>
     </div>
+
+    <!-- Shrink the Tableau graph to fit the window. On phones it stays big enough to read and scrolls sideways. -->
+    <script>
+        function fitGraph() {
+            const box = document.querySelector(".graph-box");
+            const inner = box.querySelector(".graph-inner");
+            const frame = box.querySelector("iframe");
+            const scale = Math.max(0.55, Math.min(1, box.clientWidth / 1400));
+            frame.style.transform = "scale(" + scale + ")";
+            inner.style.width = Math.floor(1400 * scale) + "px";
+            inner.style.height = Math.ceil(930 * scale) + "px";
+        }
+        window.addEventListener("resize", fitGraph);
+        fitGraph();
+    </script>
 
 </body>
 </html>

@@ -168,10 +168,22 @@ iframe {
     text-align: center;
 }
 
-.tableau iframe {
-    width: 100%;
-    height: 950px;
-    border: 1px solid #e5d3b3;
+.graph-box {
+    overflow-x: auto;
+}
+
+.graph-inner {
+    overflow: hidden;
+}
+
+/* The graph is drawn at its full size, then scaled to fit by the script in the page */
+.graph-box iframe {
+    display: block;
+    width: 1400px;
+    max-width: none;
+    height: 930px;
+    border: none;
+    transform-origin: top left;
 }
 
 .tableau a {
