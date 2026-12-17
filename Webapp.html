@@ -1,0 +1,758 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trailblazer – A Path Puzzle</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #16223d;
+      --cell: #1b2947;
+      --cell-line: #263760;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #fb7185;
+      --good: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% -10%, #23345c 0%, var(--bg) 60%);
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 40px;
+    }
+
+    .app { width: min(100%, 500px); }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .9rem;
+    }
+    .back:hover { color: var(--accent); }
+
+    header { text-align: center; margin-bottom: 14px; }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 8vw, 2.7rem);
+      letter-spacing: .02em;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .tagline { margin: 4px 0 0; color: var(--muted); }
+
+    .tabs, .sizes, .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .tabs { margin-bottom: 10px; }
+    .sizes { margin-bottom: 10px; }
+    .sizes[hidden] { display: none; }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--cell-line);
+      border-radius: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, transform .15s;
+    }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button:focus-visible { outline: 3px solid rgb(245 158 11 / 50%); outline-offset: 2px; }
+    button.active { background: var(--accent); border-color: var(--accent); color: #1a1205; }
+    button.primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border: none; color: #1a1205; }
+
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0 4px 8px;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+    .status strong { color: var(--text); }
+    #time { font-variant-numeric: tabular-nums; font-size: 1.2rem; color: var(--text); font-weight: 700; }
+
+    #board {
+      --n: 6;
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--n), minmax(0, 1fr));
+      aspect-ratio: 1;
+      width: 100%;
+      background: var(--cell-line);
+      border: 3px solid #e5e7eb;
+      border-radius: 14px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      cursor: pointer;
+      box-shadow: 0 20px 50px rgb(0 0 0 / 35%);
+    }
+    #board.solved { border-color: var(--good); box-shadow: 0 0 0 4px rgb(52 211 153 / 25%), 0 20px 50px rgb(0 0 0 / 35%); }
+
+    .cell {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: 1;
+      background: var(--cell);
+      box-shadow: inset 0 0 0 .5px var(--cell-line);
+      display: grid;
+      place-items: center;
+      transition: background .15s;
+    }
+    .cell.on { background: #2a2f4a; }
+
+    .cell.wall-r::after, .cell.wall-b::before {
+      content: "";
+      position: absolute;
+      z-index: 3;
+      background: #e5e7eb;
+      border-radius: 3px;
+    }
+    .cell.wall-r::after { top: -2px; bottom: -2px; right: -3px; width: 6px; }
+    .cell.wall-b::before { left: -2px; right: -2px; bottom: -3px; height: 6px; }
+
+    .num {
+      position: relative;
+      z-index: 2;
+      width: 62%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: clamp(.9rem, 4.5vw, 1.35rem);
+      background: #0b1222;
+      color: #fff;
+      border: 2px solid #e5e7eb;
+      transition: background .2s, transform .2s;
+    }
+    .num.done { background: var(--accent); color: #1a1205; border-color: #fff; }
+    .bump .num { animation: bump .35s; }
+    @keyframes bump {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    #pathSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    #pathSvg line { stroke-width: .38; stroke-linecap: round; }
+
+    .controls { margin: 14px 0 8px; }
+
+    #msg {
+      min-height: 1.5em;
+      text-align: center;
+      color: var(--muted);
+      margin: 6px 0 14px;
+    }
+    #msg.warn { color: var(--accent-2); }
+    #msg.good { color: var(--good); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--cell-line);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 1.3rem; }
+    .stat span { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+
+    details {
+      background: var(--card);
+      border: 1px solid var(--cell-line);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    summary { cursor: pointer; color: var(--text); font-weight: 600; }
+    details ol { padding-left: 20px; margin: 8px 0; }
+    kbd {
+      background: #0b1222;
+      border: 1px solid var(--cell-line);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: .85em;
+      color: var(--text);
+    }
+
+    /* Win modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgb(5 10 20 / 70%);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 10;
+    }
+    .overlay[hidden] { display: none; }
+    .modal {
+      width: min(100%, 360px);
+      background: var(--card);
+      border: 1px solid var(--cell-line);
+      border-radius: 18px;
+      padding: 26px 22px;
+      text-align: center;
+      animation: pop .3s ease-out;
+    }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } }
+    .modal h2 { margin: 0 0 6px; font-size: 1.7rem; }
+    .modal .big { font-size: 2.6rem; font-weight: 800; color: var(--accent); margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .modal p { color: var(--muted); margin: 4px 0; }
+    .modal .controls { margin-top: 18px; }
+
+    .confetti {
+      position: fixed;
+      top: -12px;
+      width: 9px;
+      height: 14px;
+      z-index: 11;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <a class="back" href="fromscratch.html">← Back to my page</a>
+
+    <header>
+      <h1>Trailblazer</h1>
+      <p class="tagline">Connect the numbers in order. Fill every square.</p>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabDaily" class="active">Daily Trail</button>
+      <button type="button" id="tabPractice">Practice</button>
+    </div>
+
+    <div class="sizes" id="sizes" hidden>
+      <button type="button" data-size="5">Easy 5×5</button>
+      <button type="button" data-size="6" class="active">Medium 6×6</button>
+      <button type="button" data-size="7">Hard 7×7</button>
+    </div>
+
+    <div class="status">
+      <strong id="label">Daily</strong>
+      <span id="time">0:00</span>
+      <span id="progress">0/36</span>
+    </div>
+
+    <div id="board" aria-label="Puzzle board">
+      <svg id="pathSvg" aria-hidden="true"></svg>
+    </div>
+
+    <div class="controls">
+      <button type="button" id="undoBtn">↶ Undo</button>
+      <button type="button" id="hintBtn">💡 Hint</button>
+      <button type="button" id="resetBtn">Reset</button>
+      <button type="button" id="newBtn" hidden>New Puzzle</button>
+    </div>
+
+    <p id="msg" aria-live="polite"></p>
+
+    <div class="stats">
+      <div class="stat"><b id="statSolved">0</b><span>Solved</span></div>
+      <div class="stat"><b id="statStreak">0</b><span>Daily streak</span></div>
+      <div class="stat"><b id="statBest">–</b><span id="statBestLabel">Best</span></div>
+    </div>
+
+    <details>
+      <summary>How to play</summary>
+      <ol>
+        <li>Press on the <strong>1</strong> and drag to draw your trail.</li>
+        <li>Pass through every number in order: 1 → 2 → 3 …</li>
+        <li>The trail must cover <strong>every square</strong> and end on the highest number.</li>
+        <li>White bars are walls. You can't cross them.</li>
+      </ol>
+      Drag back over your trail to rewind. On a keyboard, use the <kbd>Arrow keys</kbd> to move and <kbd>Backspace</kbd> to undo.
+      A new Daily Trail comes out every day. Practice mode has unlimited puzzles.
+    </details>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <h2 id="winTitle">Trail complete! 🧭</h2>
+      <div class="big" id="winTime">0:00</div>
+      <p id="winDetail"></p>
+      <p id="winBest"></p>
+      <div class="controls">
+        <button type="button" id="shareBtn">Copy result</button>
+        <button type="button" class="primary" id="nextBtn">Next puzzle</button>
+      </div>
+      <div class="controls">
+        <button type="button" id="closeBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Settings ----------
+    // cp = how many numbered checkpoints, walls = how many walls
+    const CONFIG = {
+      5: { cp: 6, walls: 2 },
+      6: { cp: 7, walls: 4 },
+      7: { cp: 9, walls: 7 }
+    };
+    const DAILY_SIZE = 6;
+
+    const $ = (s) => document.querySelector(s);
+    const board = $("#board");
+    const svg = $("#pathSvg");
+
+    let P = null;            // the current puzzle
+    let path = [];           // cells the player has drawn through, in order
+    let drawing = false;
+    let mode = "daily";
+    let size = 6;
+    let hints = 0;
+    let solved = false;
+    let startTime = 0, elapsed = 0, tick = null;
+
+    // ---------- Random numbers (seeded so everyone gets the same daily puzzle) ----------
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function hashStr(s) {
+      let h = 2166136261;
+      for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+
+    // ---------- Grid helpers ----------
+    function neighbors(c, n) {
+      const r = Math.floor(c / n), k = c % n, out = [];
+      if (r > 0) out.push(c - n);
+      if (r < n - 1) out.push(c + n);
+      if (k > 0) out.push(c - 1);
+      if (k < n - 1) out.push(c + 1);
+      return out;
+    }
+    const isAdj = (a, b, n) =>
+      Math.abs(Math.floor(a / n) - Math.floor(b / n)) + Math.abs((a % n) - (b % n)) === 1;
+    const wallKey = (a, b) => (a < b ? a + "-" + b : b + "-" + a);
+
+    // ---------- Puzzle generator ----------
+    // 1. Start with a snake path that covers every cell.
+    // 2. Shuffle it with "backbite" moves, so it stays one unbroken path through every cell.
+    // 3. Put numbered checkpoints along the path, plus walls that don't block the answer.
+    function generate(n, rng) {
+      let p = [];
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++) p.push(r * n + (r % 2 ? n - 1 - c : c));
+
+      for (let k = 0; k < n * n * 60; k++) {
+        if (rng() < 0.5) p.reverse();
+        const nbs = neighbors(p[0], n);
+        const i = p.indexOf(nbs[Math.floor(rng() * nbs.length)]);
+        if (i <= 1) continue;
+        p = p.slice(0, i).reverse().concat(p.slice(i));
+      }
+
+      const L = n * n, { cp, walls } = CONFIG[n];
+      const idx = new Set([0, L - 1]);
+      const gap = (L - 1) / (cp - 1);
+      for (let j = 1; j < cp - 1; j++) {
+        let t = Math.round(j * gap + (rng() - 0.5) * gap * 0.6);
+        idx.add(Math.min(L - 2, Math.max(1, t)));
+      }
+      const sorted = [...idx].sort((a, b) => a - b);
+      const numAt = new Map();
+      sorted.forEach((ix, j) => numAt.set(p[ix], j + 1));
+
+      const pos = [];
+      p.forEach((c, i) => (pos[c] = i));
+      const cand = [];
+      for (let c = 0; c < L; c++)
+        for (const d of [c + 1, c + n])
+          if (d < L && isAdj(c, d, n) && Math.abs(pos[c] - pos[d]) !== 1) cand.push(wallKey(c, d));
+      const wallSet = new Set();
+      while (wallSet.size < walls && cand.length)
+        wallSet.add(cand.splice(Math.floor(rng() * cand.length), 1)[0]);
+
+      return { n, solution: p, numAt, K: sorted.length, walls: wallSet };
+    }
+
+    // ---------- Dates & storage ----------
+    function dateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    const todayKey = () => dateKey(new Date());
+    function yesterdayKey() { const d = new Date(); d.setDate(d.getDate() - 1); return dateKey(d); }
+    function dailyNumber() {
+      const d = new Date();
+      return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 1;
+    }
+    const store = {
+      get(k, fallback) { try { const v = localStorage.getItem("tb-" + k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+      set(k, v) { try { localStorage.setItem("tb-" + k, JSON.stringify(v)); } catch {} }
+    };
+
+    // ---------- Setup ----------
+    function newPuzzle() {
+      if (mode === "daily") {
+        P = generate(DAILY_SIZE, mulberry32(hashStr("trailblazer-" + todayKey())));
+        $("#label").textContent = `Daily #${dailyNumber()}`;
+      } else {
+        P = generate(size, mulberry32((Math.random() * 2 ** 32) >>> 0));
+        $("#label").textContent = `Practice · ${size}×${size}`;
+      }
+      path = []; hints = 0; solved = false; drawing = false;
+      clearInterval(tick); tick = null; elapsed = 0;
+      $("#time").textContent = "0:00";
+      board.classList.remove("solved");
+      build(); draw(); updateStats();
+      if (mode === "daily" && store.get("daily-" + todayKey(), null) !== null)
+        say(`You already solved today's trail in ${fmt(store.get("daily-" + todayKey()))}. Play it again for fun!`, "good");
+      else say("Press on the 1 and drag to start your trail.");
+    }
+
+    function build() {
+      board.style.setProperty("--n", P.n);
+      board.querySelectorAll(".cell").forEach((e) => e.remove());
+      for (let c = 0; c < P.n * P.n; c++) {
+        const d = document.createElement("div");
+        d.className = "cell";
+        if (P.walls.has(wallKey(c, c + 1)) && c % P.n !== P.n - 1) d.classList.add("wall-r");
+        if (P.walls.has(wallKey(c, c + P.n))) d.classList.add("wall-b");
+        const num = P.numAt.get(c);
+        if (num) {
+          const s = document.createElement("span");
+          s.className = "num";
+          s.textContent = num;
+          d.appendChild(s);
+        }
+        board.appendChild(d);
+      }
+      svg.setAttribute("viewBox", `0 0 ${P.n} ${P.n}`);
+    }
+
+    // ---------- Drawing ----------
+    const trailColor = (t) => `hsl(${42 - 52 * t} 95% 60%)`; // amber → rose
+
+    function draw() {
+      const n = P.n, inPath = new Set(path);
+      board.querySelectorAll(".cell").forEach((el, c) => {
+        el.classList.toggle("on", inPath.has(c));
+        const s = el.querySelector(".num");
+        if (s) s.classList.toggle("done", inPath.has(c));
+      });
+      const pt = (c) => [(c % n) + 0.5, Math.floor(c / n) + 0.5];
+      let html = "";
+      for (let i = 1; i < path.length; i++) {
+        const [x1, y1] = pt(path[i - 1]), [x2, y2] = pt(path[i]);
+        html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${trailColor(i / (n * n - 1))}"/>`;
+      }
+      if (path.length) {
+        const [x, y] = pt(path[path.length - 1]);
+        html += `<circle cx="${x}" cy="${y}" r=".26" fill="${trailColor((path.length - 1) / (n * n - 1))}"/>`;
+      }
+      svg.innerHTML = html;
+      $("#progress").textContent = `${path.length}/${n * n}`;
+    }
+
+    function say(text, kind = "") {
+      const m = $("#msg");
+      m.textContent = text;
+      m.className = kind;
+    }
+
+    function bump(c) {
+      const el = board.querySelectorAll(".cell")[c];
+      el.classList.remove("bump");
+      void el.offsetWidth; // restart the animation
+      el.classList.add("bump");
+    }
+
+    // ---------- Rules ----------
+    function nextNum() {
+      let m = 0;
+      for (const c of path) { const v = P.numAt.get(c); if (v > m) m = v; }
+      return m + 1;
+    }
+
+    // Try to move the end of the trail to cell c. Returns true if it moved.
+    function tryMove(c) {
+      const n = P.n, last = path[path.length - 1];
+      if (c < 0 || c >= n * n || !isAdj(last, c, n)) return false;
+      if (P.walls.has(wallKey(last, c))) { say("There's a wall in the way."); return false; }
+      const idx = path.indexOf(c);
+      if (idx >= 0) { path.length = idx + 1; return true; } // rewind
+      if (P.numAt.get(last) === P.K) return false;            // finished at the last number
+      const num = P.numAt.get(c);
+      if (num !== undefined && num !== nextNum()) {
+        bump(c);
+        say(`Not yet. Your next stop is ${nextNum()}.`, "warn");
+        return false;
+      }
+      path.push(c);
+      startTimer();
+      return true;
+    }
+
+    // Drag can skip cells when the mouse moves fast, so walk there one cell at a time
+    function dragTo(c) {
+      const n = P.n, last = path[path.length - 1];
+      if (c === last) return;
+      const lr = Math.floor(last / n), lc = last % n, cr = Math.floor(c / n), cc = c % n;
+      if (lr !== cr && lc !== cc) return;
+      const step = lr === cr ? Math.sign(cc - lc) : n * Math.sign(cr - lr);
+      while (path[path.length - 1] !== c) {
+        if (!tryMove(path[path.length - 1] + step)) break;
+      }
+      afterChange();
+    }
+
+    function afterChange() {
+      draw();
+      const last = path[path.length - 1];
+      if (P.numAt.get(last) === P.K) {
+        if (path.length === P.n * P.n) win();
+        else say(`So close! You reached ${P.K}, but every square needs to be filled.`, "warn");
+      }
+    }
+
+    // ---------- Input ----------
+    function cellFromEvent(e) {
+      const r = board.getBoundingClientRect(), n = P.n;
+      const col = Math.floor(((e.clientX - r.left) / r.width) * n);
+      const row = Math.floor(((e.clientY - r.top) / r.height) * n);
+      if (col < 0 || row < 0 || col >= n || row >= n) return null;
+      return row * n + col;
+    }
+
+    board.addEventListener("pointerdown", (e) => {
+      if (solved) return;
+      const c = cellFromEvent(e);
+      if (c === null) return;
+      e.preventDefault();
+      const idx = path.indexOf(c);
+      if (idx >= 0) {
+        path.length = idx + 1;
+        drawing = true;
+      } else if (path.length === 0) {
+        if (P.numAt.get(c) === 1) { path.push(c); drawing = true; startTimer(); say("Nice. Keep going!"); }
+        else {
+          say("Start on the 1.", "warn");
+          bump(P.solution[0]);
+        }
+      } else if (isAdj(path[path.length - 1], c, P.n)) {
+        drawing = true;
+        dragTo(c);
+      } else {
+        say("Continue from the end of your trail, or tap your trail to rewind.");
+      }
+      if (drawing) board.setPointerCapture(e.pointerId);
+      afterChange();
+    });
+
+    board.addEventListener("pointermove", (e) => {
+      if (!drawing || solved) return;
+      const c = cellFromEvent(e);
+      if (c !== null) dragTo(c);
+    });
+    ["pointerup", "pointercancel"].forEach((t) => board.addEventListener(t, () => (drawing = false)));
+
+    document.addEventListener("keydown", (e) => {
+      if (solved || !$("#overlay").hidden) return;
+      const dirs = { ArrowUp: -P.n, ArrowDown: P.n, ArrowLeft: -1, ArrowRight: 1 };
+      if (e.key in dirs) {
+        e.preventDefault();
+        if (path.length === 0) { path.push(P.solution[0]); startTimer(); afterChange(); return; }
+        const last = path[path.length - 1], target = last + dirs[e.key];
+        if (isAdj(last, target, P.n) && tryMove(target)) afterChange();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        undo();
+      }
+    });
+
+    // ---------- Buttons ----------
+    function undo() {
+      if (solved || !path.length) return;
+      path.pop();
+      draw();
+      say(path.length ? "Stepped back." : "Press on the 1 to start.");
+    }
+
+    function hint() {
+      if (solved) return;
+      const s = P.solution;
+      let p = 0;
+      while (p < path.length && path[p] === s[p]) p++;
+      const wrong = p < path.length;
+      path = s.slice(0, p + 1);
+      hints++;
+      startTimer();
+      say(wrong ? `Hint: your trail went off course here, so I rewound it. (${hints} used)` : `Hint: next step added. (${hints} used)`, "warn");
+      afterChange();
+    }
+
+    $("#undoBtn").onclick = undo;
+    $("#hintBtn").onclick = hint;
+    $("#resetBtn").onclick = () => { if (solved) return; path = []; draw(); say("Trail cleared. Start again at 1."); };
+    $("#newBtn").onclick = newPuzzle;
+
+    function setMode(m) {
+      mode = m;
+      $("#tabDaily").classList.toggle("active", m === "daily");
+      $("#tabPractice").classList.toggle("active", m === "practice");
+      $("#sizes").hidden = m !== "practice";
+      $("#newBtn").hidden = m !== "practice";
+      newPuzzle();
+    }
+    $("#tabDaily").onclick = () => setMode("daily");
+    $("#tabPractice").onclick = () => setMode("practice");
+    document.querySelectorAll("[data-size]").forEach((b) =>
+      b.addEventListener("click", () => {
+        size = Number(b.dataset.size);
+        document.querySelectorAll("[data-size]").forEach((x) => x.classList.toggle("active", x === b));
+        newPuzzle();
+      })
+    );
+
+    // ---------- Timer ----------
+    function fmt(ms) {
+      const s = Math.floor(ms / 1000);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }
+    function startTimer() {
+      if (tick || solved) return;
+      startTime = performance.now() - elapsed;
+      tick = setInterval(() => {
+        elapsed = performance.now() - startTime;
+        $("#time").textContent = fmt(elapsed);
+      }, 200);
+    }
+    function stopTimer() {
+      if (tick) { clearInterval(tick); tick = null; elapsed = performance.now() - startTime; }
+      $("#time").textContent = fmt(elapsed);
+    }
+
+    // ---------- Winning ----------
+    function win() {
+      solved = true;
+      drawing = false;
+      stopTimer();
+      board.classList.add("solved");
+      say("Solved!", "good");
+
+      store.set("solved", store.get("solved", 0) + 1);
+      let bestText = "";
+      if (mode === "daily") {
+        const k = todayKey();
+        const firstToday = store.get("daily-" + k, null) === null;
+        if (firstToday) {
+          store.set("daily-" + k, elapsed);
+          const streak = store.get("last-daily", "") === yesterdayKey() ? store.get("streak", 0) + 1 : 1;
+          store.set("streak", streak);
+          store.set("last-daily", k);
+          bestText = `Daily streak: ${streak} day${streak === 1 ? "" : "s"} 🔥`;
+        } else {
+          bestText = `Your first solve today was ${fmt(store.get("daily-" + k))}.`;
+        }
+      } else if (hints === 0) {
+        const prev = store.get("best-" + size, null);
+        if (prev === null || elapsed < prev) {
+          store.set("best-" + size, elapsed);
+          bestText = prev === null ? "First clean solve at this size!" : `New personal best! (old: ${fmt(prev)})`;
+        } else bestText = `Personal best: ${fmt(prev)}`;
+      } else bestText = "Solve with no hints to set a personal best.";
+
+      $("#winTime").textContent = fmt(elapsed);
+      $("#winDetail").textContent = `${$("#label").textContent} · ${hints ? hints + " hint" + (hints > 1 ? "s" : "") : "no hints"}`;
+      $("#winBest").textContent = bestText;
+      $("#nextBtn").textContent = mode === "daily" ? "Try Practice mode" : "Next puzzle";
+      updateStats();
+      confetti();
+      setTimeout(() => { $("#overlay").hidden = false; $("#nextBtn").focus(); }, 450);
+    }
+
+    function updateStats() {
+      $("#statSolved").textContent = store.get("solved", 0);
+      const last = store.get("last-daily", "");
+      $("#statStreak").textContent = last === todayKey() || last === yesterdayKey() ? store.get("streak", 0) : 0;
+      if (mode === "daily") {
+        const t = store.get("daily-" + todayKey(), null);
+        $("#statBestLabel").textContent = "Today";
+        $("#statBest").textContent = t === null ? "–" : fmt(t);
+      } else {
+        const t = store.get("best-" + size, null);
+        $("#statBestLabel").textContent = `Best ${size}×${size}`;
+        $("#statBest").textContent = t === null ? "–" : fmt(t);
+      }
+    }
+
+    function confetti() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const colors = ["#f59e0b", "#fb7185", "#34d399", "#60a5fa", "#fde68a"];
+      for (let i = 0; i < 60; i++) {
+        const c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s";
+        c.style.animationDelay = Math.random() * 0.4 + "s";
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 4000);
+      }
+    }
+
+    $("#closeBtn").onclick = () => ($("#overlay").hidden = true);
+    $("#nextBtn").onclick = () => {
+      $("#overlay").hidden = true;
+      if (mode === "daily") setMode("practice"); else newPuzzle();
+    };
+    $("#shareBtn").onclick = async () => {
+      const text = `🧭 Trailblazer ${$("#label").textContent}: solved in ${fmt(elapsed)} with ${hints ? hints + " hint(s)" : "no hints"}!`;
+      try { await navigator.clipboard.writeText(text); $("#shareBtn").textContent = "Copied! ✓"; }
+      catch { $("#shareBtn").textContent = "Couldn't copy"; }
+      setTimeout(() => ($("#shareBtn").textContent = "Copy result"), 1800);
+    };
+
+    newPuzzle();
+  </script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adam's Kitchen</title>
+    <!-- Font for the headings -->
+    <link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
+    <!-- My own stylesheet -->
+    <link rel="stylesheet" href="css/fromscratch.css">
+</head>
+<body>
+
+    <!-- ===== Navigation ===== -->
+    <div class="nav">
+        <a href="index.html">← Back to my professional site</a>
+        <a href="#how-to">Make jambalaya</a>
+        <a href="#video">Watch the video</a>
+        <a href="#graph">Explore ingredients</a>
+        <a href="Webapp.html">Play my game: Trailblazer</a>
+    </div>
+
+    <!-- ===== Header ===== -->
+    <div class="header">
+        <h1>Adam's Kitchen</h1>
+        <p class="tagline">From the restaurant line to the home stove</p>
+    </div>
+
+    <!-- ===== Main content ===== -->
+    <div class="content">
+
+        <div class="section intro">
+            <h2>Why I Cook</h2>
+            <img class="photo" src="assets/img/scratch/bread.png" alt="A round, golden-brown loaf of homemade bread on a cooling rack">
+            <p>
+                I worked at Culver's before and after my two-year mission in Argentina. There, I learned every station on the cooking line
+                and trained new team members as a crew chief. Working a line teaches you to prep first,
+                watch your heat, and keep several things moving at once.
+            </p>
+            <p>
+                Those same habits work at home. You don't need fancy equipment to cook something great,
+                just a hot pan, a few good ingredients, and some practice.
+            </p>
+        </div>
+
+        <div class="section">
+            <h2>Three Habits from the Line</h2>
+            <div class="cards">
+                <div class="card">
+                    <h3>Prep First</h3>
+                    <p>Slice, measure, and set everything out before the heat goes on. Once food hits the pan, there's no time to hunt for the cheese.</p>
+                </div>
+                <div class="card">
+                    <h3>Respect the Heat</h3>
+                    <p>Let the pan get hot before you start. A properly heated surface is what gives meat a brown, flavorful crust.</p>
+                </div>
+                <div class="card">
+                    <h3>Clean as You Go</h3>
+                    <p>Wipe down and put things away while you wait. It's safer, and you won't finish dinner facing a mountain of dishes.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Photo gallery of food I made -->
+        <div class="section">
+            <h2>From My Kitchen</h2>
+            <div class="gallery">
+                <div class="dish">
+                    <img src="assets/img/scratch/croissants.png" alt="Golden filled croissants on a cooling rack">
+                    <p>Filled croissants</p>
+                </div>
+                <div class="dish">
+                    <img src="assets/img/scratch/sliders.png" alt="Two slabs of ham and cheese sliders on glossy rolls">
+                    <p>Ham and cheese sliders</p>
+                </div>
+                <div class="dish">
+                    <img src="assets/img/scratch/quesadillas.png" alt="A tray of toasted quesadilla wedges">
+                    <p>Quesadillas</p>
+                </div>
+                <div class="dish">
+                    <img src="assets/img/scratch/jambalaya.png" alt="A pot of jambalaya with sausage, chicken, peppers, and bay leaves">
+                    <p>Jambalaya</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ordered list with unordered lists nested inside -->
+        <div class="section" id="how-to">
+            <h2>How to Make Jambalaya</h2>
+            <p>One pot, big flavor, and plenty of leftovers.</p>
+            <ol>
+                <li>Prep everything first
+                    <ul>
+                        <li>Slice the smoked sausage and cut the chicken into chunks</li>
+                        <li>Chop an onion, bell peppers, celery, and garlic</li>
+                        <li>Set out the rice, chicken broth, tomatoes, Cajun seasoning, and bay leaves</li>
+                    </ul>
+                </li>
+                <li>Brown the meat
+                    <ul>
+                        <li>Season the chicken and brown it in a large, heavy pot</li>
+                        <li>Brown the sausage, then set the meat aside</li>
+                        <li>Leave the browned bits in the pot, because that's where the flavor is</li>
+                    </ul>
+                </li>
+                <li>Cook the vegetables
+                    <ul>
+                        <li>Soften the onion, peppers, and celery in the same pot</li>
+                        <li>Add the garlic last so it doesn't burn</li>
+                    </ul>
+                </li>
+                <li>Simmer it all together
+                    <ul>
+                        <li>Add the tomatoes, seasoning, bay leaves, and meat</li>
+                        <li>Stir in long-grain rice and about twice as much broth as rice</li>
+                        <li>Cover and simmer on low for 20 to 30 minutes, until the rice is tender</li>
+                        <li>Make sure the chicken reaches 165°F</li>
+                    </ul>
+                </li>
+                <li>Take out the bay leaves and serve it hot</li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2 id="video">Watch How It's Done</h2>
+            <p>This video from Island Vibe Cooking walks through chicken and sausage jambalaya from start to finish.</p>
+            <div class="video">
+                <iframe width="560" height="315" src="https://www.youtube.com/embed/hcj1AuSJSPg" title="How to make chicken and sausage jambalaya" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 id="graph">What Does the World Cook With?</h2>
+            <p>
+                This interactive graph shows the 100 most-used ingredients in six cuisines. Click a country code,
+                such as US or MX, to switch cuisines, and hover over an ingredient to see what it's paired with most.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Live Tableau graph. It sits outside the content column because it needs more width. -->
+    <div class="tableau">
+        <iframe src="https://public.tableau.com/views/WhatWillWeCookFrom100most-usedingredientsintheworldstopcuisines/Tree?:showVizHome=no&amp;:embed=y" title="Interactive Tableau graph: What will we cook from?" allowfullscreen></iframe>
+        <p>
+            Graph by Tanya Lomskaya.
+            <a href="https://public.tableau.com/app/profile/lomska/viz/WhatWillWeCookFrom100most-usedingredientsintheworldstopcuisines/Tree">View it on Tableau Public</a>
+        </p>
+    </div>
+
+    <!-- ===== Footer ===== -->
+    <div class="footer">
+        <p>&copy; 2026 Adam Morgan · <a href="index.html">Professional site</a> · <a href="Webapp.html">Trailblazer game</a></p>
+    </div>
+
+</body>
+</html>
